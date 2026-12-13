@@ -13,6 +13,18 @@ sudo systemctl start aicc-deploy.service
 sudo journalctl -u aicc-deploy.service -n 100 --no-pager
 ```
 
+只看计划（不 pull、不 up）：
+
+```bash
+bash /opt/aicc/current/deploy.sh --dry-run
+```
+
+临时切拓扑（排障）：
+
+```bash
+bash /opt/aicc/current/deploy.sh --topology local
+```
+
 ## 回滚
 
 1. `git -C /opt/aicc/current log --oneline -5` 找上一个 digest commit。
