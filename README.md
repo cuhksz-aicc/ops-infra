@@ -50,6 +50,22 @@ sudo env TOPOLOGY=local bash deploy.sh
 curl -H "Host: aicc.cuhk.edu.cn" http://127.0.0.1:18081/healthz
 ```
 
+## 上线向导
+
+在 VM 上跑：
+
+```bash
+sudo bash /opt/aicc/current/scripts/aicc-wizard.sh
+```
+
+8 个阶段：监控账号 → Day 0 只读核查 → 目录/仓库/systemd → 本机验收 → DNS/网关 → 公开切换 → 告警测试 → 交接。可重复运行；`/etc/aicc/.env` 已有值会作为默认值。
+
+只看部署计划（不 pull、不 up）：
+
+```bash
+ENV_FILE=/etc/aicc/.env bash /opt/aicc/current/deploy.sh --dry-run
+```
+
 ## 回滚
 
 `git revert` 改 digest 的 commit，timer 下一次运行自动应用。数据库上线后，回滚前先看迁移是否向后兼容。
