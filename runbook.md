@@ -35,6 +35,13 @@ sudo journalctl -u aicc-deploy.service -n 100 --no-pager
 | healthcheck 失败 | `docker compose logs web`；`caddy validate` |
 | 证书/SNI 不对 | 网关 `server` 块或 DNS；不在本仓库修 |
 
+## 镜像保留
+
+- 保留：`compose.yaml` 当前引用的 digest、上一版 digest、所有 semver tag。
+- 不删：当前 + 上一版；先确认没有回滚依赖。
+- 清理：先手工在 GHCR 页面或 `gh api` 删旧版本；暂不启用自动删除 workflow。
+- 每次升级在 `PROJECT_STATUS.md` 记下当前/上一版 digest。
+
 ## 网关变更（共享爆炸半径）
 
 1. 备份网关配置。
