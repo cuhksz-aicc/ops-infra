@@ -1,2 +1,58 @@
 # ops-infra
-AICC 网站运维：compose、Caddy、部署回路、备份与 runbook
+
+AICC 网站的部署与运维配置（P1：静态站 + 部署回路）。
+
+- 站点源码：[`cuhksz-aicc/svc-platform`](https://github.com/cuhksz-aicc/svc-platform)
+- 决策与执行清单：在组织内部仓库 `cuhksz-aicc/org-internal`（private）的 `docs/adr/0003-*` 与 `docs/ops/p1-plan.md`。
+
+## 边界
+
+本仓库 **public**，只放已决定的部署配置与通用 runbook。**不放**：
+
+- 主机 IP / SSH 端口 / 网关网络真名 / 备份桶 / 告警收件人 / 事故日志（放 `org-internal/docs/ops/`）
+- token、密码、私钥
+
+真实值放主机 `/etc/aicc/.env`（root 600）；本仓库只放 `.env.example` 占位。
+
+## 文件
+
+| 文件 | 用途 |
+| --- | --- |
+| `compose.yaml` | 基础：单个 `web` 容器（Caddy + 静态产物），healthcheck，不发布端口 |
+| `compose.local.yaml` | 本机验收：只绑 `127.0.0.1:${WEB_PORT}` |
+| `compose.gateway.yaml` | 同机网关：加 external 网络与 `aicc-frontend` 别名 |
+| `compose.remote.yaml` | 异机网关：绑定 `${VM_PRIVATE_IP}:${WEB_PORT}`，供网关反代 |
+| `Caddyfile` | 静态站、安全头、`/healthz`、`X-AICC-Site` |
+| `deploy.sh` | git pull → compose pull → up --wait → digest 收敛 → healthchecks ping |
+| `systemd/` | 每 5 分钟触发 deploy |
+| `.env.example` | 真实值的占位清单 |
+| `renovate.json` | digest 更新 PR |
+
+## 首次部署
+
+```bash
+sudo mkdir -p /opt/aicc /etc/aicc
+sudo git clone https://github.com/cuhksz-aicc/ops-infra.git /opt/aicc/current
+sudo cp /opt/aicc/current/.env.example /etc/aicc/.env
+sudo chmod 600 /etc/aicc/.env
+# 编辑 /etc/aicc/.env：WEB_IMAGE、TOPOLOGY、GATEWAY_NETWORK / VM_PRIVATE_IP
+sudo cp /opt/aicc/current/systemd/aicc-deploy.* /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now aicc-deploy.timer
+```
+
+本机验收（不接网关）：
+
+```bash
+cd /opt/aicc/current
+sudo env TOPOLOGY=local bash deploy.sh
+curl -H "Host: aicc.cuhk.edu.cn" http://127.0.0.1:18081/healthz
+```
+
+## 回滚
+
+`git revert` 改 digest 的 commit，timer 下一次运行自动应用。数据库上线后，回滚前先看迁移是否向后兼容。
+
+## License
+
+TBD；许可证决定见组织内部记录（backlog #2）。在许可证决定前，不要把本仓库内容当开源代码复用。

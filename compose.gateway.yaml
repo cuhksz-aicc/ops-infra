@@ -1,0 +1,13 @@
+# 同机网关：把 web 接到网关的 external 网络，网关用 aicc-frontend:80 找它。
+services:
+  web:
+    networks:
+      default: {}
+      gateway:
+        aliases:
+          - aicc-frontend
+
+networks:
+  gateway:
+    external: true
+    name: ${GATEWAY_NETWORK:?set GATEWAY_NETWORK in /etc/aicc/.env}

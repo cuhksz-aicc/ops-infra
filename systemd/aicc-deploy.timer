@@ -1,0 +1,11 @@
+[Unit]
+Description=Run AICC deploy every 5 minutes
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=5min
+AccuracySec=30s
+Unit=aicc-deploy.service
+
+[Install]
+WantedBy=timers.target

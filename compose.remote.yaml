@@ -1,0 +1,5 @@
+# 异机网关：把 web 绑到私网 IP 的端口，防火墙只放网关 IP。
+services:
+  web:
+    ports:
+      - "${VM_PRIVATE_IP:?set VM_PRIVATE_IP in /etc/aicc/.env}:${WEB_PORT:-18081}:80"

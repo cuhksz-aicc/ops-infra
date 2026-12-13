@@ -1,0 +1,19 @@
+# P1 基础：一个 web 容器（Caddy + 静态产物）。
+# 真实值放 /etc/aicc/.env；本文件不写主机 IP、网关网络名、备份桶。
+services:
+  web:
+    image: ${WEB_IMAGE:?set WEB_IMAGE in /etc/aicc/.env}
+    restart: unless-stopped
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/healthz"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"

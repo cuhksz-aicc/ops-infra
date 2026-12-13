@@ -1,0 +1,22 @@
+:80 {
+	root * /srv
+	encode zstd gzip
+
+	header {
+		X-AICC-Site "p1"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+	}
+
+	handle /healthz {
+		respond "ok" 200
+	}
+
+	file_server
+
+	log {
+		output stdout
+		format console
+	}
+}
