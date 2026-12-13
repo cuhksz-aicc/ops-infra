@@ -1,0 +1,44 @@
+# Runbook（通用）
+
+> 主机特定值（IP/SSH/网关网络名/备份桶/告警收件人）不在本仓库；见组织内部 `org-internal/docs/ops/`。
+
+## 部署
+
+timer 每 5 分钟执行：`git pull --ff-only` → `compose pull` → `up -d --wait` → digest 收敛 → healthchecks ping。
+
+手动触发：
+
+```bash
+sudo systemctl start aicc-deploy.service
+sudo journalctl -u aicc-deploy.service -n 100 --no-pager
+```
+
+## 回滚
+
+1. `git -C /opt/aicc/current log --oneline -5` 找上一个 digest commit。
+2. `git revert <sha>` 并 push。
+3. timer 下一次运行自动应用；或手动 `sudo systemctl start aicc-deploy.service`。
+
+## 入口
+
+- **同机**：容器接 `GATEWAY_NETWORK`，别名 `aicc-frontend`；网关 upstream 是 `aicc-frontend:80`。
+- **异机**：网关反代到 `${VM_PRIVATE_IP}:${WEB_PORT}`；防火墙只放网关 IP。
+- 验收：`curl -I https://aicc.cuhk.edu.cn/` 看 `X-AICC-Site`；`openssl s_client -servername aicc.cuhk.edu.cn -connect aicc.cuhk.edu.cn:443` 看证书。
+
+## 常见故障
+
+| 现象 | 先看什么 |
+| --- | --- |
+| `git pull` 失败 | `/opt/aicc/current` 是否有本地改动；`git status` |
+| `compose pull` 失败 | GHCR 可达性/限流；重试或换 ACR/TCR |
+| `digest not converged` | `docker compose ps`；compose 文件路径与 `.env` |
+| healthcheck 失败 | `docker compose logs web`；`caddy validate` |
+| 证书/SNI 不对 | 网关 `server` 块或 DNS；不在本仓库修 |
+
+## 网关变更（共享爆炸半径）
+
+1. 备份网关配置。
+2. 只加 `aicc.cuhk.edu.cn` 的 `server` 块，不动其他块。
+3. `docker exec <gateway> nginx -t` 通过再 `nginx -s reload`。
+4. 回归 3–5 个现有站点 + AICC。
+5. 失败立即恢复备份并 reload。
