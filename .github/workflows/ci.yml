@@ -1,0 +1,31 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Shell syntax
+        run: bash -n deploy.sh
+
+      - name: Compose config (same-host)
+        env:
+          GATEWAY_NETWORK: test-gateway
+        run: docker compose -f compose.yaml -f compose.gateway.yaml config --quiet
+
+      - name: Compose config (remote)
+        env:
+          VM_PRIVATE_IP: 10.0.0.10
+        run: docker compose -f compose.yaml -f compose.remote.yaml config --quiet
+
+      - name: Caddy validate
+        run: docker run --rm -v "$PWD/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine caddy validate --config /etc/caddy/Caddyfile

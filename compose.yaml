@@ -2,7 +2,7 @@
 # 真实值放 /etc/aicc/.env；本文件不写主机 IP、网关网络名、备份桶。
 services:
   web:
-    image: ${WEB_IMAGE:?set WEB_IMAGE in /etc/aicc/.env}
+    image: ghcr.io/cuhksz-aicc/svc-platform-web:v0.1.0
     restart: unless-stopped
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro

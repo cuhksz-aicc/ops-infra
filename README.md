@@ -35,7 +35,8 @@ sudo mkdir -p /opt/aicc /etc/aicc
 sudo git clone https://github.com/cuhksz-aicc/ops-infra.git /opt/aicc/current
 sudo cp /opt/aicc/current/.env.example /etc/aicc/.env
 sudo chmod 600 /etc/aicc/.env
-# 编辑 /etc/aicc/.env：WEB_IMAGE、TOPOLOGY、GATEWAY_NETWORK / VM_PRIVATE_IP
+# 编辑 /etc/aicc/.env：WEB_PORT、TOPOLOGY、GATEWAY_NETWORK / VM_PRIVATE_IP
+# 镜像引用在 compose.yaml 里；升级由 Renovate 或手工改 digest
 sudo cp /opt/aicc/current/systemd/aicc-deploy.* /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now aicc-deploy.timer
