@@ -294,9 +294,9 @@ write_env TOPOLOGY "$TOPOLOGY"
 
 if confirm "现在做 3 次 GHCR 拉取测试？"; then
   for i in 1 2 3; do
-    /usr/bin/time -f "pull $i: %e s" docker pull ghcr.io/cuhksz-aicc/svc-platform-web:v0.1.1 || true
+    /usr/bin/time -f "pull $i: %e s" docker pull ghcr.io/cuhksz-aicc/svc-platform-web:v0.1.2 || true
   done
-  docker image inspect ghcr.io/cuhksz-aicc/svc-platform-web:v0.1.1 --format '{{index .RepoDigests 0}}' || true
+  docker image inspect ghcr.io/cuhksz-aicc/svc-platform-web:v0.1.2 --format '{{index .RepoDigests 0}}' || true
 fi
 
 say "DNS / SNI 现状（可能还没配）："
