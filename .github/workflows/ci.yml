@@ -30,6 +30,12 @@ jobs:
           GATEWAY_NETWORK: test-gateway
         run: docker compose -f compose.yaml -f compose.gateway.yaml config --quiet
 
+      - name: Compose config (release image override)
+        env:
+          GATEWAY_NETWORK: test-gateway
+          AICC_WEB_IMAGE: ghcr.io/cuhksz-aicc/svc-platform-web@sha256:0000000000000000000000000000000000000000000000000000000000000000
+        run: docker compose -f compose.yaml -f compose.gateway.yaml config --quiet
+
       - name: Compose config (remote)
         env:
           VM_PRIVATE_IP: 10.0.0.10
