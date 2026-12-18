@@ -18,13 +18,13 @@ AICC 网站的部署与运维配置（P1：静态站 + 部署回路）。
 
 | 文件 | 用途 |
 | --- | --- |
-| `compose.yaml` | 基础：单个 `web` 容器（Caddy + 静态产物），healthcheck，不发布端口 |
+| `compose.yaml` | 基础：单个 `web` 容器（Caddy + 静态产物），healthcheck，不发布端口；image 默认值是迁移兜底，`deploy.sh` 从发布清单注入 `AICC_WEB_IMAGE` |
 | `compose.local.yaml` | 本机验收：只绑 `127.0.0.1:${WEB_PORT}` |
 | `compose.gateway.yaml` | 同机网关：加 external 网络与 `aicc-frontend` 别名 |
 | `compose.remote.yaml` | 异机网关：绑定 `${VM_PRIVATE_IP}:${WEB_PORT}`，供网关反代 |
 | `Caddyfile` | 静态站、安全头、`/healthz`、`X-AICC-Site` |
 | `gateway/aicc.cuhk.edu.cn.conf` | AICC 在共享网关上的 `server` 块（include + 只读挂载）；恢复步骤见 `gateway/README.md` |
-| `deploy.sh` | git pull → compose pull → up --wait → digest 收敛 → healthchecks ping |
+| `deploy.sh` | 读取并校验 `svc-platform` 发布清单 → git pull → compose pull → up --wait → 镜像 ID 收敛 → 记录当前/上一版 → healthchecks ping |
 | `scripts/check-disk.sh` | 每日磁盘使用率检查，按阈值 ping healthchecks 成功或 `/fail` |
 | `scripts/check-site.sh` | 每 5 分钟检查 `/healthz`（200 且 body `ok`），ping healthchecks |
 | `scripts/check-cert.sh` | 每日检查证书剩余天数，低于 `CERT_MIN_DAYS` 时 ping `/fail` |
@@ -40,7 +40,7 @@ sudo git clone https://github.com/cuhksz-aicc/ops-infra.git /opt/aicc/current
 sudo cp /opt/aicc/current/.env.example /etc/aicc/.env
 sudo chmod 600 /etc/aicc/.env
 # 编辑 /etc/aicc/.env：WEB_PORT、TOPOLOGY、GATEWAY_NETWORK / VM_PRIVATE_IP
-# 镜像引用在 compose.yaml 里；升级由手工改 digest（PR；当前未安装 Renovate）
+# 站点镜像由 svc-platform 的 release/web-image（digest）控制
 sudo cp /opt/aicc/current/systemd/aicc-*.* /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now aicc-deploy.timer aicc-site.timer aicc-disk.timer aicc-cert.timer
@@ -72,7 +72,7 @@ ENV_FILE=/etc/aicc/.env bash /opt/aicc/current/deploy.sh --dry-run
 
 ## 监控
 
-- 部署收敛：`deploy.sh` 在 digest 收敛后 ping `HEALTHCHECK_URL`；失败（含 GHCR 拉取失败、digest 不收敛、超时或显式退出）ping `${HEALTHCHECK_URL%/}/fail`。healthchecks 周期 1 小时 / 宽限 1 小时，连续约 2 小时没 ping 告警。
+- 部署收敛：`deploy.sh` 在镜像 ID 收敛后 ping `HEALTHCHECK_URL`；失败（含发布清单读取/校验失败、GHCR 拉取失败、不收敛、超时或显式退出）ping `${HEALTHCHECK_URL%/}/fail`。healthchecks 周期 1 小时 / 宽限 1 小时，连续约 2 小时没 ping 告警。
 - 站点存活：站点仅校园网可达，UptimeRobot 等外部服务解析不到内网 DNS。`aicc-site.timer` 每 5 分钟运行 `scripts/check-site.sh`（`curl https://aicc.cuhk.edu.cn/healthz`，要求 HTTP 200 且 body 为 `ok`）；`/` 不可达或内容不对时 ping `${SITE_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
 - 证书：`aicc-cert.timer` 每天运行 `scripts/check-cert.sh`；证书剩余天数 < `CERT_MIN_DAYS`（默认 14）或读不到证书时 ping `${CERT_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
 - 磁盘：`aicc-disk.timer` 每天运行 `scripts/check-disk.sh`；`/` 使用率 ≥ `DISK_THRESHOLD`（默认 80）时 ping `${DISK_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
@@ -80,7 +80,7 @@ ENV_FILE=/etc/aicc/.env bash /opt/aicc/current/deploy.sh --dry-run
 
 ## 回滚
 
-在 `ops-infra` 开 PR，把 `compose.yaml` 的 image 改回上一版 digest；合并后 timer 下一次运行自动应用。不要直接 push `main`。数据库上线后，回滚前先看迁移是否向后兼容。步骤见 `runbook.md`。
+正常回滚由站点仓库把 `release/web-image` 改回上一版 digest；合并后 timer 下一次运行自动应用。需要主机侧紧急固定镜像时，使用 `runbook.md` 的 `RELEASE_IMAGE_OVERRIDE_FILE`。数据库上线后，回滚前先看迁移是否向后兼容。
 
 ## License
 

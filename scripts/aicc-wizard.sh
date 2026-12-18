@@ -297,10 +297,15 @@ write_env WEB_PORT "$WEB_PORT"
 write_env TOPOLOGY "$TOPOLOGY"
 
 if confirm "现在做 3 次 GHCR 拉取测试？"; then
-  for i in 1 2 3; do
-    /usr/bin/time -f "pull $i: %e s" docker pull ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.1 || true
-  done
-  docker image inspect ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.1 --format '{{index .RepoDigests 0}}' || true
+  release_image="$(curl -fsS --max-time 30 https://raw.githubusercontent.com/cuhksz-aicc/svc-platform/main/release/web-image || true)"
+  if [[ "$release_image" =~ ^ghcr\.io/cuhksz-aicc/svc-platform-web@sha256:[0-9a-f]{64}$ ]]; then
+    for i in 1 2 3; do
+      /usr/bin/time -f "pull $i: %e s" docker pull "$release_image" || true
+    done
+    docker image inspect "$release_image" --format '{{index .RepoDigests 0}}' || true
+  else
+    warn "无法读取或校验发布清单；跳过 GHCR 拉取测试。"
+  fi
 fi
 
 say "DNS / SNI 现状（可能还没配）："
