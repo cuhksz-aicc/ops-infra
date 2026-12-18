@@ -229,8 +229,8 @@ say "先注册/登录两个免费账号；没有也可以先跳过，稍后重�
 open_url "https://uptimerobot.com/"
 step "注册/登录 UptimeRobot。先不建检查，等站点上线后再建。"
 open_url "https://healthchecks.io/"
-step "注册/登录 healthchecks.io，创建一个 check（名字 AICC-deploy）。"
-step "复制它的 ping URL（https://hc-ping.com/...）。"
+step "注册/登录 healthchecks.io，创建两个 check：AICC-deploy（部署收敛）和 AICC-disk（磁盘）。"
+step "分别复制它们的 ping URL（https://hc-ping.com/...）。"
 
 install -d -m 0755 /etc/aicc /opt/aicc
 
@@ -238,6 +238,12 @@ if confirm "现在有 healthchecks ping URL 吗？"; then
   ask_secret HEALTHCHECK_URL "粘贴 healthchecks ping URL：" || true
   if [[ -n "${HEALTHCHECK_URL:-}" ]]; then
     write_env HEALTHCHECK_URL "$HEALTHCHECK_URL"
+  else
+    warn "没有输入；跳过。"
+  fi
+  ask_secret DISK_HEALTHCHECK_URL "粘贴 AICC-disk 的 ping URL：" || true
+  if [[ -n "${DISK_HEALTHCHECK_URL:-}" ]]; then
+    write_env DISK_HEALTHCHECK_URL "$DISK_HEALTHCHECK_URL"
   else
     warn "没有输入；跳过。"
   fi
@@ -316,6 +322,8 @@ if confirm "继续？"; then
   fi
   install -m 0644 /opt/aicc/current/systemd/aicc-deploy.service /etc/systemd/system/
   install -m 0644 /opt/aicc/current/systemd/aicc-deploy.timer /etc/systemd/system/
+  install -m 0644 /opt/aicc/current/systemd/aicc-disk.service /etc/systemd/system/
+  install -m 0644 /opt/aicc/current/systemd/aicc-disk.timer /etc/systemd/system/
   systemctl daemon-reload
   say "已安装；先不启用 timer。"
 else
@@ -358,7 +366,7 @@ pause "DNS 和网关都好了，按回车继续。"
 # ── Stage 6: 公开切换 ────────────────────────────────────────────────────
 stage "公开切换 + 验收"
 if confirm "启用 aicc-deploy.timer 并跑一次？"; then
-  systemctl enable --now aicc-deploy.timer
+  systemctl enable --now aicc-deploy.timer aicc-disk.timer
   systemctl start aicc-deploy.service
 fi
 
@@ -380,6 +388,9 @@ open_url "https://uptimerobot.com/dashboard"
 step "暂停检查，确认收到 down；恢复，确认收到 up。"
 if [[ -n "${HEALTHCHECK_URL:-}" ]]; then
   step "healthchecks：手动 ping ${HEALTHCHECK_URL%/}/fail，确认失败告警。"
+fi
+if [[ -n "${DISK_HEALTHCHECK_URL:-}" ]]; then
+  step "healthchecks：手动 ping ${DISK_HEALTHCHECK_URL%/}/fail，确认磁盘失败告警。"
 fi
 if ! confirm "测试告警收到了？"; then
   warn "还没收到；检查收件箱/垃圾箱，或换收件人。"
