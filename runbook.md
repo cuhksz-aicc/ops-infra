@@ -27,11 +27,25 @@ bash /opt/aicc/current/deploy.sh --dry-run
 bash /opt/aicc/current/deploy.sh --topology local
 ```
 
+## 发布（手工 digest）
+
+当前未安装 Renovate App；`compose.yaml` 的 image digest 必须手工更新。
+
+1. `svc-platform` 合入 PR 后打 tag `vX.Y.Z`，等 `build-image` 成功，记录 GHCR digest。
+2. 在 `ops-infra` 开 PR：把 `compose.yaml` 的 image 改成新版本 `tag@sha256:...`；在 `PROJECT_STATUS.md` 记录当前/上一版 digest。
+3. PR 的 `check` 通过后合并。合并即批准部署。
+4. `aicc-deploy.timer` 在 5 分钟内应用；验收 `/healthz`、`/` 的 `X-AICC-Site`、`/nope` 404，必要时回归 `sai-net.cuhk.edu.cn` 和 `/tideclub/`。
+
+没有自动回退：发布失败时 `deploy.sh` 会 ping `/fail`，需要人工按下一节切回上一版 digest。
+
 ## 回滚
 
-1. `git -C /opt/aicc/current log --oneline -5` 找上一个 digest commit。
-2. `git revert <sha>` 并 push。
-3. timer 下一次运行自动应用；或手动 `sudo systemctl start aicc-deploy.service`。
+1. 从 `PROJECT_STATUS.md` 找上一版 digest（或 `git -C /opt/aicc/current log -p -- compose.yaml` 查历史）。
+2. 在 `ops-infra` 新建分支，把 `compose.yaml` 的 image 改回上一版 digest（或 revert 上一次 digest commit），开 PR；等 `check` 通过后合并。不要直接 push `main`（admin bypass 只用于事故）。
+3. `aicc-deploy.timer` 下一次运行自动应用；或维护者手动 `sudo systemctl start aicc-deploy.service`。
+4. 验收 `/healthz`、`/` 的 `X-AICC-Site`、`/nope` 404；需要时回归 `sai-net.cuhk.edu.cn` 与 `/tideclub/`。
+
+当前没有自动回退。数据库上线后，回滚前先看迁移是否向后兼容。
 
 ## 入口
 
@@ -50,7 +64,7 @@ openssl s_client -servername aicc.cuhk.edu.cn -connect aicc.cuhk.edu.cn:443 </de
   | openssl x509 -noout -subject -dates
 ```
 
-- 外部监控在证书剩余不足 14 天时告警；收到后提前联系网关 owner。
+- AICC-cert 主机脚本每天检查，证书剩余不足 14 天时 ping `/fail`，由 healthchecks 告警；收到后提前联系网关 owner。
 
 ## 常见故障
 
@@ -84,3 +98,18 @@ openssl s_client -servername aicc.cuhk.edu.cn -connect aicc.cuhk.edu.cn:443 </de
 3. `docker exec <gateway> nginx -t` 通过再 `nginx -s reload`。
 4. 回归 3–5 个现有站点 + AICC。
 5. 失败立即恢复备份并 reload。
+
+## AICC 网关 server 块
+
+`gateway/aicc.cuhk.edu.cn.conf` 是本仓库保存的 AICC `server` 块源码。共享网关把 `/etc/aicc/gateway` 只读挂载到 `/etc/nginx/aicc`，并在 `http {}` 中 `include /etc/nginx/aicc/*.conf`。这个文件不由 `aicc-deploy.timer` 自动同步。
+
+恢复 / 更新：
+
+```bash
+sudo install -d -m 0755 /etc/aicc/gateway
+sudo install -m 0644 /opt/aicc/current/gateway/aicc.cuhk.edu.cn.conf /etc/aicc/gateway/aicc.cuhk.edu.cn.conf
+sudo docker exec <gateway> nginx -t
+sudo docker exec <gateway> nginx -s reload
+```
+
+`<gateway>` 是共享网关容器（实际值见内部 runbook）。`nginx -t` 不通过时不要 reload；如果容器内的临时目录/pid 权限与预检环境不同，按 IUIN 网关的预检流程使用与运行容器一致的 tmpfs/uid。不要改网关的其他 `server` 块。变更后回归 `sai-net.cuhk.edu.cn`、`/tideclub/` 与 AICC，步骤见 `gateway/README.md`。
