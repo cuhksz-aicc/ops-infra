@@ -39,6 +39,19 @@ bash /opt/aicc/current/deploy.sh --topology local
 - **异机**：网关反代到 `${VM_PRIVATE_IP}:${WEB_PORT}`；防火墙只放网关 IP。
 - 验收：`curl -I https://aicc.cuhk.edu.cn/` 看 `X-AICC-Site`；`openssl s_client -servername aicc.cuhk.edu.cn -connect aicc.cuhk.edu.cn:443` 看证书。
 
+## 证书
+
+- TLS 证书由共享网关管理；AICC 不持有证书与私钥，也不自动续期。
+- 续期/更换由网关 owner 按变更流程执行；变更后回归现有站点与 AICC（SNI、到期日、`/healthz`、`/` 响应头）。
+- AICC 侧验收：
+
+```bash
+openssl s_client -servername aicc.cuhk.edu.cn -connect aicc.cuhk.edu.cn:443 </dev/null 2>/dev/null \
+  | openssl x509 -noout -subject -dates
+```
+
+- 外部监控在证书剩余不足 14 天时告警；收到后提前联系网关 owner。
+
 ## 常见故障
 
 | 现象 | 先看什么 |
