@@ -2,7 +2,7 @@
 # 真实值放 /etc/aicc/.env；本文件不写主机 IP、网关网络名、备份桶。
 services:
   web:
-    image: ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.1@sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c
+    image: ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169
     restart: unless-stopped
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
