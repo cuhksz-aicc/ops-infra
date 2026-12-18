@@ -24,7 +24,9 @@ AICC 网站的部署与运维配置（P1：静态站 + 部署回路）。
 | `compose.remote.yaml` | 异机网关：绑定 `${VM_PRIVATE_IP}:${WEB_PORT}`，供网关反代 |
 | `Caddyfile` | 静态站、安全头、`/healthz`、`X-AICC-Site` |
 | `deploy.sh` | git pull → compose pull → up --wait → digest 收敛 → healthchecks ping |
-| `systemd/` | 每 5 分钟触发 deploy |
+| `scripts/check-disk.sh` | 每日磁盘使用率检查，按阈值 ping healthchecks 成功或 `/fail` |
+| `scripts/aicc-wizard.sh` | 8 阶段上线向导 |
+| `systemd/` | 每 5 分钟触发 deploy；每天触发磁盘检查 |
 | `.env.example` | 真实值的占位清单 |
 | `renovate.json` | digest 更新 PR |
 
@@ -38,8 +40,9 @@ sudo chmod 600 /etc/aicc/.env
 # 编辑 /etc/aicc/.env：WEB_PORT、TOPOLOGY、GATEWAY_NETWORK / VM_PRIVATE_IP
 # 镜像引用在 compose.yaml 里；升级由 Renovate 或手工改 digest
 sudo cp /opt/aicc/current/systemd/aicc-deploy.* /etc/systemd/system/
+sudo cp /opt/aicc/current/systemd/aicc-disk.* /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now aicc-deploy.timer
+sudo systemctl enable --now aicc-deploy.timer aicc-disk.timer
 ```
 
 本机验收（不接网关）：
@@ -65,6 +68,13 @@ sudo bash /opt/aicc/current/scripts/aicc-wizard.sh
 ```bash
 ENV_FILE=/etc/aicc/.env bash /opt/aicc/current/deploy.sh --dry-run
 ```
+
+## 监控
+
+- 部署收敛：`deploy.sh` 在 digest 收敛后 ping `HEALTHCHECK_URL`；失败 ping `${HEALTHCHECK_URL%/}/fail`。检查周期建议 1 天（连续 24 小时没 ping 告警）。
+- 磁盘：`aicc-disk.timer` 每天运行 `scripts/check-disk.sh`；`/` 使用率 ≥ `DISK_THRESHOLD`（默认 80）时 ping `${DISK_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
+- 站点存活与证书到期由外部监控（UptimeRobot）探测 `https://aicc.cuhk.edu.cn/healthz`；配置和告警收件人不在本仓库。
+- 两个 healthchecks ping URL 的真实值只放 `/etc/aicc/.env`（root 600）。`HEALTHCHECK_URL` 用于部署收敛，`DISK_HEALTHCHECK_URL` 用于磁盘检查，不要混用。
 
 ## 回滚
 

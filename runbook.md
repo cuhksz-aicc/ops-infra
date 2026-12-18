@@ -6,6 +6,8 @@
 
 timer 每 5 分钟执行：`git pull --ff-only` → `compose pull` → `up -d --wait` → digest 收敛 → healthchecks ping。
 
+另有 `aicc-disk.timer` 每天执行 `scripts/check-disk.sh`，按磁盘阈值 ping 单独的 healthchecks 检查。
+
 手动触发：
 
 ```bash
@@ -46,6 +48,13 @@ bash /opt/aicc/current/deploy.sh --topology local
 | `digest not converged` | `docker compose ps`；compose 文件路径与 `.env` |
 | healthcheck 失败 | `docker compose logs web`；`caddy validate` |
 | 证书/SNI 不对 | 网关 `server` 块或 DNS；不在本仓库修 |
+
+## 监控
+
+- 部署收敛：成功 ping `HEALTHCHECK_URL`，失败（含 GHCR 拉取失败）ping `${HEALTHCHECK_URL%/}/fail`；连续 24 小时没有 ping 由 healthchecks.io 告警。
+- 磁盘：`/` 使用率 ≥ `DISK_THRESHOLD`（默认 80）时 `scripts/check-disk.sh` ping `${DISK_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
+- 站点存活 / 证书到期：外部监控探测 `https://aicc.cuhk.edu.cn/healthz`（5 分钟）并检查证书剩余天数。
+- 真实 ping URL 只放主机 `/etc/aicc/.env`（root 600）；不写进本仓库。
 
 ## 镜像保留
 

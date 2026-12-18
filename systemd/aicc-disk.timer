@@ -1,0 +1,13 @@
+[Unit]
+Description=Run AICC disk usage check daily
+
+[Timer]
+OnBootSec=10min
+OnUnitActiveSec=1d
+Persistent=true
+RandomizedDelaySec=13min
+AccuracySec=1min
+Unit=aicc-disk.service
+
+[Install]
+WantedBy=timers.target
