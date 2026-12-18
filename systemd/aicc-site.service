@@ -1,0 +1,9 @@
+[Unit]
+Description=AICC site availability check (healthchecks ping)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/bin/bash /opt/aicc/current/scripts/check-site.sh
+TimeoutStartSec=120

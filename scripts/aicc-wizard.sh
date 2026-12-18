@@ -225,28 +225,26 @@ fi
 
 # ── Stage 1: 监控账号 ─────────────────────────────────────────────────────
 stage "前置：监控账号"
-say "先注册/登录两个免费账号；没有也可以先跳过，稍后重跑本向导。"
-open_url "https://uptimerobot.com/"
-step "注册/登录 UptimeRobot。先不建检查，等站点上线后再建。"
+say "先注册/登录 healthchecks.io；没有也可以先跳过，稍后重跑本向导。"
+say "UptimeRobot 等外部服务解析不到校园网 DNS；站点/证书改用本机脚本 + healthchecks 心跳。"
 open_url "https://healthchecks.io/"
-step "注册/登录 healthchecks.io，创建两个 check：AICC-deploy（部署收敛）和 AICC-disk（磁盘）。"
+step "注册/登录 healthchecks.io，创建四个 check：AICC-deploy（部署收敛）、AICC-site（站点存活，5 分钟）、AICC-disk（磁盘，每日）、AICC-cert（证书到期，每日）。"
 step "分别复制它们的 ping URL（https://hc-ping.com/...）。"
 
 install -d -m 0755 /etc/aicc /opt/aicc
 
 if confirm "现在有 healthchecks ping URL 吗？"; then
-  ask_secret HEALTHCHECK_URL "粘贴 healthchecks ping URL：" || true
-  if [[ -n "${HEALTHCHECK_URL:-}" ]]; then
-    write_env HEALTHCHECK_URL "$HEALTHCHECK_URL"
-  else
-    warn "没有输入；跳过。"
-  fi
-  ask_secret DISK_HEALTHCHECK_URL "粘贴 AICC-disk 的 ping URL：" || true
-  if [[ -n "${DISK_HEALTHCHECK_URL:-}" ]]; then
-    write_env DISK_HEALTHCHECK_URL "$DISK_HEALTHCHECK_URL"
-  else
-    warn "没有输入；跳过。"
-  fi
+  for item in "HEALTHCHECK_URL:AICC-deploy" "SITE_HEALTHCHECK_URL:AICC-site" \
+              "DISK_HEALTHCHECK_URL:AICC-disk" "CERT_HEALTHCHECK_URL:AICC-cert"; do
+    key="${item%%:*}"; label="${item#*:}"
+    ask_secret "$key" "粘贴 ${label} 的 ping URL：" || true
+    value="${!key:-}"
+    if [[ -n "$value" ]]; then
+      write_env "$key" "$value"
+    else
+      warn "没有输入；跳过 ${label}。"
+    fi
+  done
 else
   warn "跳过；稍后重跑本向导补上。"
 fi
@@ -322,8 +320,12 @@ if confirm "继续？"; then
   fi
   install -m 0644 /opt/aicc/current/systemd/aicc-deploy.service /etc/systemd/system/
   install -m 0644 /opt/aicc/current/systemd/aicc-deploy.timer /etc/systemd/system/
+  install -m 0644 /opt/aicc/current/systemd/aicc-site.service /etc/systemd/system/
+  install -m 0644 /opt/aicc/current/systemd/aicc-site.timer /etc/systemd/system/
   install -m 0644 /opt/aicc/current/systemd/aicc-disk.service /etc/systemd/system/
   install -m 0644 /opt/aicc/current/systemd/aicc-disk.timer /etc/systemd/system/
+  install -m 0644 /opt/aicc/current/systemd/aicc-cert.service /etc/systemd/system/
+  install -m 0644 /opt/aicc/current/systemd/aicc-cert.timer /etc/systemd/system/
   systemctl daemon-reload
   say "已安装；先不启用 timer。"
 else
@@ -366,7 +368,7 @@ pause "DNS 和网关都好了，按回车继续。"
 # ── Stage 6: 公开切换 ────────────────────────────────────────────────────
 stage "公开切换 + 验收"
 if confirm "启用 aicc-deploy.timer 并跑一次？"; then
-  systemctl enable --now aicc-deploy.timer aicc-disk.timer
+  systemctl enable --now aicc-deploy.timer aicc-site.timer aicc-disk.timer aicc-cert.timer
   systemctl start aicc-deploy.service
 fi
 
@@ -383,15 +385,16 @@ fi
 
 # ── Stage 7: 监控告警测试 ────────────────────────────────────────────────
 stage "监控告警测试"
-say "UptimeRobot：HTTPS 检查 https://aicc.cuhk.edu.cn/healthz，5 分钟，关键词 ok。"
-open_url "https://uptimerobot.com/dashboard"
-step "暂停检查，确认收到 down；恢复，确认收到 up。"
-if [[ -n "${HEALTHCHECK_URL:-}" ]]; then
-  step "healthchecks：手动 ping ${HEALTHCHECK_URL%/}/fail，确认失败告警。"
-fi
-if [[ -n "${DISK_HEALTHCHECK_URL:-}" ]]; then
-  step "healthchecks：手动 ping ${DISK_HEALTHCHECK_URL%/}/fail，确认磁盘失败告警。"
-fi
+say "站点仅校园网可达；UptimeRobot 等外部服务解析不到内网 DNS。"
+say "healthchecks 心跳 + 本机脚本覆盖站点、证书、磁盘和部署收敛。"
+for item in "HEALTHCHECK_URL:AICC-deploy" "SITE_HEALTHCHECK_URL:AICC-site" \
+            "DISK_HEALTHCHECK_URL:AICC-disk" "CERT_HEALTHCHECK_URL:AICC-cert"; do
+  key="${item%%:*}"; label="${item#*:}"
+  value="${!key:-}"
+  if [[ -n "$value" ]]; then
+    step "healthchecks：手动 ping ${value%/}/fail，确认 ${label} 失败告警。"
+  fi
+done
 if ! confirm "测试告警收到了？"; then
   warn "还没收到；检查收件箱/垃圾箱，或换收件人。"
 fi

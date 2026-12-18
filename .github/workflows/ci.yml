@@ -19,6 +19,8 @@ jobs:
           bash -n deploy.sh
           bash -n scripts/aicc-wizard.sh
           bash -n scripts/check-disk.sh
+          bash -n scripts/check-site.sh
+          bash -n scripts/check-cert.sh
 
       - name: Compose config (same-host)
         env:
