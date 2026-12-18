@@ -25,8 +25,10 @@ AICC 网站的部署与运维配置（P1：静态站 + 部署回路）。
 | `Caddyfile` | 静态站、安全头、`/healthz`、`X-AICC-Site` |
 | `deploy.sh` | git pull → compose pull → up --wait → digest 收敛 → healthchecks ping |
 | `scripts/check-disk.sh` | 每日磁盘使用率检查，按阈值 ping healthchecks 成功或 `/fail` |
+| `scripts/check-site.sh` | 每 5 分钟检查 `/healthz`（200 且 body `ok`），ping healthchecks |
+| `scripts/check-cert.sh` | 每日检查证书剩余天数，低于 `CERT_MIN_DAYS` 时 ping `/fail` |
 | `scripts/aicc-wizard.sh` | 8 阶段上线向导 |
-| `systemd/` | 每 5 分钟触发 deploy；每天触发磁盘检查 |
+| `systemd/` | 每 5 分钟触发 deploy 与站点检查；每天触发磁盘与证书检查 |
 | `.env.example` | 真实值的占位清单 |
 | `renovate.json` | digest 更新 PR |
 
@@ -39,10 +41,9 @@ sudo cp /opt/aicc/current/.env.example /etc/aicc/.env
 sudo chmod 600 /etc/aicc/.env
 # 编辑 /etc/aicc/.env：WEB_PORT、TOPOLOGY、GATEWAY_NETWORK / VM_PRIVATE_IP
 # 镜像引用在 compose.yaml 里；升级由 Renovate 或手工改 digest
-sudo cp /opt/aicc/current/systemd/aicc-deploy.* /etc/systemd/system/
-sudo cp /opt/aicc/current/systemd/aicc-disk.* /etc/systemd/system/
+sudo cp /opt/aicc/current/systemd/aicc-*.* /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now aicc-deploy.timer aicc-disk.timer
+sudo systemctl enable --now aicc-deploy.timer aicc-site.timer aicc-disk.timer aicc-cert.timer
 ```
 
 本机验收（不接网关）：
@@ -72,9 +73,10 @@ ENV_FILE=/etc/aicc/.env bash /opt/aicc/current/deploy.sh --dry-run
 ## 监控
 
 - 部署收敛：`deploy.sh` 在 digest 收敛后 ping `HEALTHCHECK_URL`；失败 ping `${HEALTHCHECK_URL%/}/fail`。检查周期建议 1 天（连续 24 小时没 ping 告警）。
+- 站点存活：站点仅校园网可达，UptimeRobot 等外部服务解析不到内网 DNS。`aicc-site.timer` 每 5 分钟运行 `scripts/check-site.sh`（`curl https://aicc.cuhk.edu.cn/healthz`，要求 HTTP 200 且 body 为 `ok`）；`/` 不可达或内容不对时 ping `${SITE_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
+- 证书：`aicc-cert.timer` 每天运行 `scripts/check-cert.sh`；证书剩余天数 < `CERT_MIN_DAYS`（默认 14）或读不到证书时 ping `${CERT_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
 - 磁盘：`aicc-disk.timer` 每天运行 `scripts/check-disk.sh`；`/` 使用率 ≥ `DISK_THRESHOLD`（默认 80）时 ping `${DISK_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
-- 站点存活与证书到期由外部监控（UptimeRobot）探测 `https://aicc.cuhk.edu.cn/healthz`；配置和告警收件人不在本仓库。
-- 两个 healthchecks ping URL 的真实值只放 `/etc/aicc/.env`（root 600）。`HEALTHCHECK_URL` 用于部署收敛，`DISK_HEALTHCHECK_URL` 用于磁盘检查，不要混用。
+- 四个 healthchecks ping URL 的真实值只放 `/etc/aicc/.env`（root 600）：`HEALTHCHECK_URL`（部署收敛）、`SITE_HEALTHCHECK_URL`（站点）、`DISK_HEALTHCHECK_URL`（磁盘）、`CERT_HEALTHCHECK_URL`（证书），不要混用。
 
 ## 回滚
 

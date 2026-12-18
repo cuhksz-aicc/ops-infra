@@ -1,0 +1,13 @@
+[Unit]
+Description=Run AICC certificate expiry check daily
+
+[Timer]
+OnBootSec=15min
+OnUnitActiveSec=1d
+Persistent=true
+RandomizedDelaySec=17min
+AccuracySec=1min
+Unit=aicc-cert.service
+
+[Install]
+WantedBy=timers.target
