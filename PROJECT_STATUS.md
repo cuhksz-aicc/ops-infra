@@ -4,7 +4,10 @@
 
 - 站点 v1 首个镜像：`ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`（build-image run `50221897634`，commit `35f92aa`）；同日补第一条动态日期/主题后以 `v0.2.1` 取代，未进 compose。
 - 站点 v1 部署镜像：`ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.1@sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c`（build-image run `50225254296`，commit `008c1be`）；`compose.yaml` 已切到该 digest。上一版镜像：`v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`；main 原固定：`v0.1.2@sha256:1e8391246c2eb5ba5f642b1efefacfc0ad4ea383b5657581ce14e123e76ffcca`。
-- `svc-platform-web` package 已设为 public（2026-12-18）；本机匿名 manifest 已核对 `v0.2.1`（digest `sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c`）；VM Day 0 仍需做连续 3 次匿名拉取。
+- `svc-platform-web` package 已设为 public（2026-12-18）；本机匿名 manifest 已核对 `v0.2.1`（digest `sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c`）。
+- Day 0（2026-12-18 完成）：同机部署拓扑确认；ufw 基线（默认拒绝入站，仅开放必要端口）；GHCR 连续 3 次匿名拉取成功（7.07 / 2.42 / 3.23 秒）；`/opt/aicc`、`/etc/aicc` 就绪。
+- 入口（2026-12-18 完成）：AICC 以同机拓扑接入共享网关；`https://aicc.cuhk.edu.cn/healthz` 返回 `ok`，`/` 200 带 `X-AICC-Site: p1`，`/nope` 404，HTTP 308；证书 SNI `*.cuhk.edu.cn`；现有共享站点（含 `/tideclub/`）回归通过。
+- 部署 timer（2026-12-18）：`aicc-deploy.timer` 启用；16:39:18 首次自动触发成功（`aicc-deploy.service` `Result=success`，日志 `deployed … cb0d5bab…`），此后每 5 分钟收敛。
 - 回滚演练（2026-12-18）：PR #11 把 `compose.yaml` 临时切回上一版 `v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`；合并后 `aicc-deploy.timer` 于 16:54:19 触发、16:54:33 收敛成功（合并到收敛 2 分 37 秒）。旧版验收：`/healthz` ok、`/` 200 带 `X-AICC-Site: p1`、`/nope` 404、HTTP 308；首页为 v0.2.0 的「具体日期与主题另行公布」文案。随后 PR #12 切回 `v0.2.1@sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c`：16:55:42 合并，`aicc-deploy.timer` 16:59:19 触发、16:59:30 收敛成功（合并到恢复 3 分 48 秒）。恢复后 `/healthz` ok、`/` 200 带 `X-AICC-Site: p1`、`/nope` 404、HTTP 308，首页恢复 v0.2.1 文案；`sai-net` 200、`/tideclub/` 302→`/tideclub/project/` 200 回归通过。
 
 ## 2026-12-13
