@@ -10,6 +10,7 @@
 - 部署 timer（2026-12-18）：`aicc-deploy.timer` 启用；16:39:18 首次自动触发成功（`aicc-deploy.service` `Result=success`，日志 `deployed … cb0d5bab…`），此后每 5 分钟收敛。
 - 回滚演练（2026-12-18）：PR #11 把 `compose.yaml` 临时切回上一版 `v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`；合并后 `aicc-deploy.timer` 于 16:54:19 触发、16:54:33 收敛成功（合并到收敛 2 分 37 秒）。旧版验收：`/healthz` ok、`/` 200 带 `X-AICC-Site: p1`、`/nope` 404、HTTP 308；首页为 v0.2.0 的「具体日期与主题另行公布」文案。随后 PR #12 切回 `v0.2.1@sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c`：16:55:42 合并，`aicc-deploy.timer` 16:59:19 触发、16:59:30 收敛成功（合并到恢复 3 分 48 秒）。恢复后 `/healthz` ok、`/` 200 带 `X-AICC-Site: p1`、`/nope` 404、HTTP 308，首页恢复 v0.2.1 文案；`sai-net` 200、`/tideclub/` 302→`/tideclub/project/` 200 回归通过。
 - 监控告警（2026-12-18 完成）：healthchecks.io 心跳 + 主机侧脚本覆盖站点存活（5 分钟）、证书到期（每日）、磁盘 80%（每日）和部署收敛（每次 timer）；告警邮件测试已收到。站点仅校园网可达，外部 UptimeRobot 无法解析内网 DNS，未采用。
+- 运维文档（2026-12-18）：发布/回滚按手工 digest PR 流程（Renovate App 未安装）；AICC 网关 server 块纳入本仓库 `gateway/`，恢复步骤见 `runbook.md`；主机配置列入内部 P2 备份范围。
 
 ## 2026-12-13
 
@@ -18,6 +19,6 @@
 - 第二个镜像（多页静态站）：`v0.1.1@sha256:951d9e4072d8c0976f0413e97e645c05e15b4a6dd4f044dce71547742a14df6b`；`compose.yaml` 已切到该 digest。
 - 第三个镜像（actions 升级后重建）：`v0.1.2@sha256:1e8391246c2eb5ba5f642b1efefacfc0ad4ea383b5657581ce14e123e76ffcca`；`compose.yaml` 已切到该 digest。
 - `ops-infra` CI 通过（bash / compose / Caddy 校验）。
-- 两个仓库 `main-protection` ruleset 已开（require PR + `check`/`build`、0 approvals、admin bypass）；secret scanning + push protection + Dependabot security updates 已开。Dependabot 只跟 actions；镜像 digest 由 Renovate 或手工更新。
+- 两个仓库 `main-protection` ruleset 已开（require PR + `check`/`build`、0 approvals、admin bypass）；secret scanning + push protection + Dependabot security updates 已开。Dependabot 只跟 actions；镜像 digest 手工更新（Renovate App 未安装）。
 - 未部署：等待 Day 0（同机/异机、GHCR 实测）与入口（DNS + 网关 `server` 块）。
 - 下一步：P1-0 / P1-1。

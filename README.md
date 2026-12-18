@@ -23,6 +23,7 @@ AICC 网站的部署与运维配置（P1：静态站 + 部署回路）。
 | `compose.gateway.yaml` | 同机网关：加 external 网络与 `aicc-frontend` 别名 |
 | `compose.remote.yaml` | 异机网关：绑定 `${VM_PRIVATE_IP}:${WEB_PORT}`，供网关反代 |
 | `Caddyfile` | 静态站、安全头、`/healthz`、`X-AICC-Site` |
+| `gateway/aicc.cuhk.edu.cn.conf` | AICC 在共享网关上的 `server` 块（include + 只读挂载）；恢复步骤见 `gateway/README.md` |
 | `deploy.sh` | git pull → compose pull → up --wait → digest 收敛 → healthchecks ping |
 | `scripts/check-disk.sh` | 每日磁盘使用率检查，按阈值 ping healthchecks 成功或 `/fail` |
 | `scripts/check-site.sh` | 每 5 分钟检查 `/healthz`（200 且 body `ok`），ping healthchecks |
@@ -30,7 +31,7 @@ AICC 网站的部署与运维配置（P1：静态站 + 部署回路）。
 | `scripts/aicc-wizard.sh` | 8 阶段上线向导 |
 | `systemd/` | 每 5 分钟触发 deploy 与站点检查；每天触发磁盘与证书检查 |
 | `.env.example` | 真实值的占位清单 |
-| `renovate.json` | digest 更新 PR |
+| `renovate.json` | 预留的 Renovate 配置；当前未安装 App，不生效。digest 由手工 PR 更新 |
 
 ## 首次部署
 
@@ -40,7 +41,7 @@ sudo git clone https://github.com/cuhksz-aicc/ops-infra.git /opt/aicc/current
 sudo cp /opt/aicc/current/.env.example /etc/aicc/.env
 sudo chmod 600 /etc/aicc/.env
 # 编辑 /etc/aicc/.env：WEB_PORT、TOPOLOGY、GATEWAY_NETWORK / VM_PRIVATE_IP
-# 镜像引用在 compose.yaml 里；升级由 Renovate 或手工改 digest
+# 镜像引用在 compose.yaml 里；升级由手工改 digest（PR；当前未安装 Renovate）
 sudo cp /opt/aicc/current/systemd/aicc-*.* /etc/systemd/system/
 sudo systemctl daemon-reload
 sudo systemctl enable --now aicc-deploy.timer aicc-site.timer aicc-disk.timer aicc-cert.timer
@@ -80,7 +81,7 @@ ENV_FILE=/etc/aicc/.env bash /opt/aicc/current/deploy.sh --dry-run
 
 ## 回滚
 
-`git revert` 改 digest 的 commit，timer 下一次运行自动应用。数据库上线后，回滚前先看迁移是否向后兼容。
+在 `ops-infra` 开 PR，把 `compose.yaml` 的 image 改回上一版 digest；合并后 timer 下一次运行自动应用。不要直接 push `main`。数据库上线后，回滚前先看迁移是否向后兼容。步骤见 `runbook.md`。
 
 ## License
 
