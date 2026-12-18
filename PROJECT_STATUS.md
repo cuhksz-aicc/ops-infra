@@ -9,6 +9,7 @@
 - 入口（2026-12-18 完成）：AICC 以同机拓扑接入共享网关；`https://aicc.cuhk.edu.cn/healthz` 返回 `ok`，`/` 200 带 `X-AICC-Site: p1`，`/nope` 404，HTTP 308；证书 SNI `*.cuhk.edu.cn`；现有共享站点（含 `/tideclub/`）回归通过。
 - 部署 timer（2026-12-18）：`aicc-deploy.timer` 启用；16:39:18 首次自动触发成功（`aicc-deploy.service` `Result=success`，日志 `deployed … cb0d5bab…`），此后每 5 分钟收敛。
 - 回滚演练（2026-12-18）：PR #11 把 `compose.yaml` 临时切回上一版 `v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`；合并后 `aicc-deploy.timer` 于 16:54:19 触发、16:54:33 收敛成功（合并到收敛 2 分 37 秒）。旧版验收：`/healthz` ok、`/` 200 带 `X-AICC-Site: p1`、`/nope` 404、HTTP 308；首页为 v0.2.0 的「具体日期与主题另行公布」文案。随后 PR #12 切回 `v0.2.1@sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c`：16:55:42 合并，`aicc-deploy.timer` 16:59:19 触发、16:59:30 收敛成功（合并到恢复 3 分 48 秒）。恢复后 `/healthz` ok、`/` 200 带 `X-AICC-Site: p1`、`/nope` 404、HTTP 308，首页恢复 v0.2.1 文案；`sai-net` 200、`/tideclub/` 302→`/tideclub/project/` 200 回归通过。
+- 监控告警（2026-12-18 完成）：healthchecks.io 心跳 + 主机侧脚本覆盖站点存活（5 分钟）、证书到期（每日）、磁盘 80%（每日）和部署收敛（每次 timer）；告警邮件测试已收到。站点仅校园网可达，外部 UptimeRobot 无法解析内网 DNS，未采用。
 
 ## 2026-12-13
 
