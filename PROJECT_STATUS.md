@@ -1,5 +1,10 @@
 # 项目状态
 
+## 2026-12-18
+
+- 站点 v1 首个镜像：`ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`（build-image run `50221897634`，commit `35f92aa`）；同日补第一条动态日期/主题后以 `v0.2.1` 取代，未进 compose。
+- 站点 v1 部署镜像：`ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.1@sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c`（build-image run `50225254296`，commit `008c1be`）；`compose.yaml` 已切到该 digest。上一版镜像：`v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`；main 原固定：`v0.1.2@sha256:1e8391246c2eb5ba5f642b1efefacfc0ad4ea383b5657581ce14e123e76ffcca`。
+
 ## 2026-12-13
 
 - `ops-infra` / `svc-platform` 建立（public）。
