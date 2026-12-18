@@ -77,7 +77,7 @@ sudo systemctl stop aicc-deploy.timer
 sudo systemctl start aicc-deploy.timer
 ```
 
-`compose.yaml` 的 image 默认值只用于旧版 `deploy.sh` 迁移兼容和手工配置验证；新 `deploy.sh` 必须从清单或覆盖文件取得 digest。迁移完成并确认主机已使用清单后，可在后续 PR 去掉该默认值。
+`compose.yaml` 要求 `AICC_WEB_IMAGE`；`deploy.sh` 从清单或覆盖文件取得 digest 并注入。直接运行 compose 时需要显式提供该变量。
 
 当前没有自动回退。数据库上线后，回滚前先看迁移是否向后兼容。
 

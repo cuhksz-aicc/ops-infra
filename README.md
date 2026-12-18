@@ -18,7 +18,7 @@ AICC 网站的部署与运维配置（P1：静态站 + 部署回路）。
 
 | 文件 | 用途 |
 | --- | --- |
-| `compose.yaml` | 基础：单个 `web` 容器（Caddy + 静态产物），healthcheck，不发布端口；image 默认值是迁移兜底，`deploy.sh` 从发布清单注入 `AICC_WEB_IMAGE` |
+| `compose.yaml` | 基础：单个 `web` 容器（Caddy + 静态产物），healthcheck，不发布端口；image 由 `deploy.sh` 从发布清单注入 `AICC_WEB_IMAGE`，手工运行时必须提供该变量 |
 | `compose.local.yaml` | 本机验收：只绑 `127.0.0.1:${WEB_PORT}` |
 | `compose.gateway.yaml` | 同机网关：加 external 网络与 `aicc-frontend` 别名 |
 | `compose.remote.yaml` | 异机网关：绑定 `${VM_PRIVATE_IP}:${WEB_PORT}`，供网关反代 |

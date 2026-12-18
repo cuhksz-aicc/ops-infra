@@ -3,8 +3,7 @@
 services:
   web:
     # deploy.sh 从 svc-platform 的 release/web-image 读取并导出 AICC_WEB_IMAGE。
-    # 这里的默认值只用于迁移前的旧 deploy.sh 和手工 compose 验证，不是发布指针。
-    image: "${AICC_WEB_IMAGE:-ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.1@sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c}"
+    image: "${AICC_WEB_IMAGE:?AICC_WEB_IMAGE must be set by deploy.sh from the svc-platform release manifest}"
     restart: unless-stopped
     volumes:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
