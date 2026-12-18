@@ -5,7 +5,7 @@
 - 站点 v1 首个镜像：`ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`（build-image run `50221897634`，commit `35f92aa`）；同日补第一条动态日期/主题后以 `v0.2.1` 取代，未进 compose。
 - 站点 v1 部署镜像：`ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.1@sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c`（build-image run `50225254296`，commit `008c1be`）；`compose.yaml` 已切到该 digest。上一版镜像：`v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`；main 原固定：`v0.1.2@sha256:1e8391246c2eb5ba5f642b1efefacfc0ad4ea383b5657581ce14e123e76ffcca`。
 - `svc-platform-web` package 已设为 public（2026-12-18）；本机匿名 manifest 已核对 `v0.2.1`（digest `sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c`）；VM Day 0 仍需做连续 3 次匿名拉取。
-- 回滚演练（2026-12-18）：`compose.yaml` 临时切回上一版 `v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`，验证部署 timer 自动收敛到上一版；随后另开 PR 切回 `v0.2.1`，结果与耗时见后续记录。
+- 回滚演练（2026-12-18）：PR #11 把 `compose.yaml` 临时切回上一版 `v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`；合并后 `aicc-deploy.timer` 于 16:54:19 触发、16:54:33 收敛成功（合并到收敛 2 分 37 秒）。旧版验收：`/healthz` ok、`/` 200 带 `X-AICC-Site: p1`、`/nope` 404、HTTP 308；首页为 v0.2.0 的「具体日期与主题另行公布」文案。随后本 PR 切回 `v0.2.1@sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c`，恢复耗时见后续记录。
 
 ## 2026-12-13
 
