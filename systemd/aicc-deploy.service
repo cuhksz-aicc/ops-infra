@@ -6,4 +6,4 @@ After=network-online.target
 [Service]
 Type=oneshot
 ExecStart=/bin/bash /opt/aicc/current/deploy.sh
-TimeoutStartSec=600
+TimeoutStartSec=900

@@ -8,8 +8,8 @@ ENV_FILE="${ENV_FILE:-/etc/aicc/.env}"
 DEFAULT_SITE_URL="https://aicc.cuhk.edu.cn/healthz"
 
 if [ -f "$ENV_FILE" ]; then
-  # shellcheck disable=SC1090
   set -a
+  # shellcheck disable=SC1090
   source "$ENV_FILE"
   set +a
 fi

@@ -11,6 +11,7 @@
 - 回滚演练（2026-12-18）：PR #11 把 `compose.yaml` 临时切回上一版 `v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`；合并后 `aicc-deploy.timer` 于 16:54:19 触发、16:54:33 收敛成功（合并到收敛 2 分 37 秒）。旧版验收：`/healthz` ok、`/` 200 带 `X-AICC-Site: p1`、`/nope` 404、HTTP 308；首页为 v0.2.0 的「具体日期与主题另行公布」文案。随后 PR #12 切回 `v0.2.1@sha256:cb0d5babdd9334abbb524c4bc704f0fda3e8c999dc3297e2de641577132e429c`：16:55:42 合并，`aicc-deploy.timer` 16:59:19 触发、16:59:30 收敛成功（合并到恢复 3 分 48 秒）。恢复后 `/healthz` ok、`/` 200 带 `X-AICC-Site: p1`、`/nope` 404、HTTP 308，首页恢复 v0.2.1 文案；`sai-net` 200、`/tideclub/` 302→`/tideclub/project/` 200 回归通过。
 - 监控告警（2026-12-18 完成）：healthchecks.io 心跳 + 主机侧脚本覆盖站点存活（5 分钟）、证书到期（每日）、磁盘 80%（每日）和部署收敛（每次 timer）；告警邮件测试已收到。站点仅校园网可达，外部 UptimeRobot 无法解析内网 DNS，未采用。
 - 运维文档（2026-12-18）：发布/回滚按手工 digest PR 流程（Renovate App 未安装）；AICC 网关 server 块纳入本仓库 `gateway/`，恢复步骤见 `runbook.md`；主机配置列入内部 P2 备份范围。
+- 加固（2026-12-18）：`deploy.sh` 改用 EXIT trap（显式退出/超时也 ping `/fail`），`git pull` 加 120s 超时，`aicc-deploy.service` `TimeoutStartSec=900`；healthchecks `AICC-deploy` 周期改为 1 小时 / 宽限 1 小时；CI 加 ShellCheck；删除未安装的 `renovate.json`；两个公开仓库的 GitHub Actions 固定到 SHA 并启用 `sha_pinning_required`。
 
 ## 2026-12-13
 

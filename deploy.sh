@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # AICC deploy: git pull -> compose pull -> up --wait -> digest convergence -> healthcheck ping.
+# Failure notifications use an EXIT trap so explicit exits and timeouts also ping /fail.
 # Usage: deploy.sh [--topology same-host|remote|local] [--dry-run]
 set -Eeuo pipefail
 
@@ -9,6 +10,20 @@ LOCK_FILE="${LOCK_FILE:-/opt/aicc/deploy.lock}"
 DRY_RUN=0
 TOPOLOGY_OVERRIDE=""
 
+notify_fail() {
+  if [ -n "${HEALTHCHECK_URL:-}" ]; then
+    curl -fsS --max-time 10 "${HEALTHCHECK_URL%/}/fail" >/dev/null 2>&1 || true
+  fi
+}
+
+on_exit() {
+  local rc=$?
+  if [ "$rc" -ne 0 ]; then
+    notify_fail
+  fi
+}
+trap on_exit EXIT
+
 while [ "$#" -gt 0 ]; do
   case "$1" in
     --topology) TOPOLOGY_OVERRIDE="${2:-}"; shift 2 ;;
@@ -17,19 +32,12 @@ while [ "$#" -gt 0 ]; do
   esac
 done
 
-# shellcheck disable=SC1090
 set -a
+# shellcheck disable=SC1090
 source "$ENV_FILE"
 set +a
 
 TOPOLOGY="${TOPOLOGY_OVERRIDE:-${TOPOLOGY:-same-host}}"
-
-notify_fail() {
-  if [ -n "${HEALTHCHECK_URL:-}" ]; then
-    curl -fsS --max-time 10 "${HEALTHCHECK_URL%/}/fail" >/dev/null 2>&1 || true
-  fi
-}
-trap notify_fail ERR
 
 case "$TOPOLOGY" in
   same-host) COMPOSE_FILES=(-f compose.yaml -f compose.gateway.yaml) ;;
@@ -49,7 +57,7 @@ fi
 exec 9>"$LOCK_FILE"
 flock -n 9 || { echo "another deploy is running"; exit 0; }
 
-git -C "$STATE_DIR" pull --ff-only
+timeout 120 git -C "$STATE_DIR" pull --ff-only
 
 cd "$STATE_DIR"
 

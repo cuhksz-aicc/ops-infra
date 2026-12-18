@@ -31,7 +31,6 @@ AICC 网站的部署与运维配置（P1：静态站 + 部署回路）。
 | `scripts/aicc-wizard.sh` | 8 阶段上线向导 |
 | `systemd/` | 每 5 分钟触发 deploy 与站点检查；每天触发磁盘与证书检查 |
 | `.env.example` | 真实值的占位清单 |
-| `renovate.json` | 预留的 Renovate 配置；当前未安装 App，不生效。digest 由手工 PR 更新 |
 
 ## 首次部署
 
@@ -73,7 +72,7 @@ ENV_FILE=/etc/aicc/.env bash /opt/aicc/current/deploy.sh --dry-run
 
 ## 监控
 
-- 部署收敛：`deploy.sh` 在 digest 收敛后 ping `HEALTHCHECK_URL`；失败 ping `${HEALTHCHECK_URL%/}/fail`。检查周期建议 1 天（连续 24 小时没 ping 告警）。
+- 部署收敛：`deploy.sh` 在 digest 收敛后 ping `HEALTHCHECK_URL`；失败（含 GHCR 拉取失败、digest 不收敛、超时或显式退出）ping `${HEALTHCHECK_URL%/}/fail`。healthchecks 周期 1 小时 / 宽限 1 小时，连续约 2 小时没 ping 告警。
 - 站点存活：站点仅校园网可达，UptimeRobot 等外部服务解析不到内网 DNS。`aicc-site.timer` 每 5 分钟运行 `scripts/check-site.sh`（`curl https://aicc.cuhk.edu.cn/healthz`，要求 HTTP 200 且 body 为 `ok`）；`/` 不可达或内容不对时 ping `${SITE_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
 - 证书：`aicc-cert.timer` 每天运行 `scripts/check-cert.sh`；证书剩余天数 < `CERT_MIN_DAYS`（默认 14）或读不到证书时 ping `${CERT_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
 - 磁盘：`aicc-disk.timer` 每天运行 `scripts/check-disk.sh`；`/` 使用率 ≥ `DISK_THRESHOLD`（默认 80）时 ping `${DISK_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
