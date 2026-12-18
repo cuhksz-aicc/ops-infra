@@ -28,17 +28,22 @@ jobs:
       - name: Compose config (same-host)
         env:
           GATEWAY_NETWORK: test-gateway
-        run: docker compose -f compose.yaml -f compose.gateway.yaml config --quiet
-
-      - name: Compose config (release image override)
-        env:
-          GATEWAY_NETWORK: test-gateway
           AICC_WEB_IMAGE: ghcr.io/cuhksz-aicc/svc-platform-web@sha256:0000000000000000000000000000000000000000000000000000000000000000
         run: docker compose -f compose.yaml -f compose.gateway.yaml config --quiet
+
+      - name: Compose config (AICC_WEB_IMAGE required)
+        env:
+          GATEWAY_NETWORK: test-gateway
+        run: |
+          if docker compose -f compose.yaml -f compose.gateway.yaml config --quiet; then
+            echo "compose config should fail when AICC_WEB_IMAGE is unset" >&2
+            exit 1
+          fi
 
       - name: Compose config (remote)
         env:
           VM_PRIVATE_IP: 10.0.0.10
+          AICC_WEB_IMAGE: ghcr.io/cuhksz-aicc/svc-platform-web@sha256:0000000000000000000000000000000000000000000000000000000000000000
         run: docker compose -f compose.yaml -f compose.remote.yaml config --quiet
 
       - name: Caddy validate
