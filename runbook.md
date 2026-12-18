@@ -78,7 +78,7 @@ openssl s_client -servername aicc.cuhk.edu.cn -connect aicc.cuhk.edu.cn:443 </de
 
 ## 监控
 
-- 部署收敛：成功 ping `HEALTHCHECK_URL`，失败（含 GHCR 拉取失败）ping `${HEALTHCHECK_URL%/}/fail`；连续 24 小时没有 ping 由 healthchecks.io 告警。
+- 部署收敛：成功 ping `HEALTHCHECK_URL`，失败（含 GHCR 拉取失败、digest 不收敛、超时或显式退出）ping `${HEALTHCHECK_URL%/}/fail`；`AICC-deploy` 周期 1 小时 / 宽限 1 小时，约 2 小时没有 ping 由 healthchecks.io 告警。
 - 站点存活：站点仅校园网可达，外部 UptimeRobot 解析不到内网 DNS；`scripts/check-site.sh` 每 5 分钟 curl `https://aicc.cuhk.edu.cn/healthz`（200 且 body `ok`），异常 ping `${SITE_HEALTHCHECK_URL%/}/fail`。
 - 磁盘：`/` 使用率 ≥ `DISK_THRESHOLD`（默认 80）时 `scripts/check-disk.sh` ping `${DISK_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
 - 证书到期：`scripts/check-cert.sh` 每天读取 `aicc.cuhk.edu.cn:443` 的证书，剩余天数 < `CERT_MIN_DAYS`（默认 14）时 ping `${CERT_HEALTHCHECK_URL%/}/fail`。

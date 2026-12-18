@@ -12,7 +12,7 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Shell syntax
         run: |
@@ -21,6 +21,9 @@ jobs:
           bash -n scripts/check-disk.sh
           bash -n scripts/check-site.sh
           bash -n scripts/check-cert.sh
+
+      - name: ShellCheck
+        run: shellcheck --severity=warning deploy.sh scripts/check-disk.sh scripts/check-site.sh scripts/check-cert.sh scripts/aicc-wizard.sh
 
       - name: Compose config (same-host)
         env:
