@@ -1,5 +1,9 @@
 # 项目状态
 
+## 2026-12-25
+
+- 部署告警降噪：`deploy.sh` 拉取发布清单默认最多尝试 4 次（2/4/8 秒退避）；部署连续失败达到 `DEPLOY_FAILURE_THRESHOLD`（默认 3）时只在跨过阈值时 ping 一次 `/fail`，成功收敛后清零计数并 ping 成功。针对 12-25 上午 `raw.githubusercontent.com` 间歇 503 造成的 `AICC-deploy` down/up 抖动。
+
 ## 2026-12-18
 
 - 站点 v1 首个镜像：`ghcr.io/cuhksz-aicc/svc-platform-web:v0.2.0@sha256:fdb6126229d4d7959021ff0369a909425a19e0268fc393ab7c896e759941a169`（build-image run `50221897634`，commit `35f92aa`）；同日补第一条动态日期/主题后以 `v0.2.1` 取代，未进 compose。

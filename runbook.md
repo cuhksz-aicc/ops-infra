@@ -4,7 +4,7 @@
 
 ## 部署
 
-timer 每 5 分钟执行：读取/校验 `svc-platform` 发布清单 → `git pull --ff-only` → `compose pull` → `up -d --wait` → 镜像 ID 收敛 → 记录当前/上一版镜像 → healthchecks ping。
+timer 每 5 分钟执行：读取/校验 `svc-platform` 发布清单（默认最多 4 次、2/4/8 秒退避）→ `git pull --ff-only` → `compose pull` → `up -d --wait` → 镜像 ID 收敛 → 记录当前/上一版镜像 → healthchecks ping。
 
 另有 `aicc-site.timer`（每 5 分钟）、`aicc-cert.timer`（每天）、`aicc-disk.timer`（每天）分别执行 `scripts/check-site.sh`、`check-cert.sh`、`check-disk.sh`，各自 ping 单独的 healthchecks 检查。
 
@@ -105,7 +105,7 @@ openssl s_client -servername aicc.cuhk.edu.cn -connect aicc.cuhk.edu.cn:443 </de
 | 现象 | 先看什么 |
 | --- | --- |
 | `git pull` 失败 | `/opt/aicc/current` 是否有本地改动；`git status` |
-| 发布清单读取/校验失败 | `RELEASE_MANIFEST_URL`、仓库 `release/web-image`；是否为单行 digest |
+| 发布清单读取/校验失败 | 查看 `MANIFEST_MAX_ATTEMPTS` 重试日志；核对 `RELEASE_MANIFEST_URL`、仓库 `release/web-image` 是否为单行 digest |
 | 主机覆盖文件失败 | `/etc/aicc/web-image.override` 是否为空/多行/格式错误 |
 | `compose pull` 失败 | GHCR 可达性/限流；重试或换 ACR/TCR |
 | `image not converged` | `docker compose ps`；`AICC_WEB_IMAGE`、GHCR digest 与本地镜像 ID |
@@ -114,7 +114,7 @@ openssl s_client -servername aicc.cuhk.edu.cn -connect aicc.cuhk.edu.cn:443 </de
 
 ## 监控
 
-- 部署收敛：成功 ping `HEALTHCHECK_URL`，失败（含发布清单读取/校验失败、GHCR 拉取失败、镜像 ID 不收敛、超时或显式退出）ping `${HEALTHCHECK_URL%/}/fail`；`AICC-deploy` 周期 1 小时 / 宽限 1 小时，约 2 小时没有 ping 由 healthchecks.io 告警。
+- 部署收敛：发布清单拉取默认最多尝试 `MANIFEST_MAX_ATTEMPTS=4` 次，按 `MANIFEST_RETRY_BASE_SECONDS=2` 做 2/4/8 秒退避；任一步骤失败累计连续失败次数，达到 `DEPLOY_FAILURE_THRESHOLD=3` 时只 ping 一次 `${HEALTHCHECK_URL%/}/fail`，超过阈值不重复 ping；成功收敛后清零计数并 ping `HEALTHCHECK_URL`。`AICC-deploy` 周期 1 小时 / 宽限 1 小时，约 2 小时没有 ping 由 healthchecks.io 告警。
 - 站点存活：站点仅校园网可达，外部 UptimeRobot 解析不到内网 DNS；`scripts/check-site.sh` 每 5 分钟 curl `https://aicc.cuhk.edu.cn/healthz`（200 且 body `ok`），异常 ping `${SITE_HEALTHCHECK_URL%/}/fail`。
 - 磁盘：`/` 使用率 ≥ `DISK_THRESHOLD`（默认 80）时 `scripts/check-disk.sh` ping `${DISK_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
 - 证书到期：`scripts/check-cert.sh` 每天读取 `aicc.cuhk.edu.cn:443` 的证书，剩余天数 < `CERT_MIN_DAYS`（默认 14）时 ping `${CERT_HEALTHCHECK_URL%/}/fail`。

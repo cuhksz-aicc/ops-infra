@@ -24,7 +24,7 @@ AICC 网站的部署与运维配置（P1：静态站 + 部署回路）。
 | `compose.remote.yaml` | 异机网关：绑定 `${VM_PRIVATE_IP}:${WEB_PORT}`，供网关反代 |
 | `Caddyfile` | 静态站、安全头、`/healthz`、`X-AICC-Site` |
 | `gateway/aicc.cuhk.edu.cn.conf` | AICC 在共享网关上的 `server` 块（include + 只读挂载）；恢复步骤见 `gateway/README.md` |
-| `deploy.sh` | 读取并校验 `svc-platform` 发布清单 → git pull → compose pull → up --wait → 镜像 ID 收敛 → 记录当前/上一版 → healthchecks ping |
+| `deploy.sh` | 读取并校验 `svc-platform` 发布清单（失败重试+退避）→ git pull → compose pull → up --wait → 镜像 ID 收敛 → 记录当前/上一版 → healthchecks ping |
 | `scripts/check-disk.sh` | 每日磁盘使用率检查，按阈值 ping healthchecks 成功或 `/fail` |
 | `scripts/check-site.sh` | 每 5 分钟检查 `/healthz`（200 且 body `ok`），ping healthchecks |
 | `scripts/check-cert.sh` | 每日检查证书剩余天数，低于 `CERT_MIN_DAYS` 时 ping `/fail` |
@@ -72,7 +72,7 @@ ENV_FILE=/etc/aicc/.env bash /opt/aicc/current/deploy.sh --dry-run
 
 ## 监控
 
-- 部署收敛：`deploy.sh` 在镜像 ID 收敛后 ping `HEALTHCHECK_URL`；失败（含发布清单读取/校验失败、GHCR 拉取失败、不收敛、超时或显式退出）ping `${HEALTHCHECK_URL%/}/fail`。healthchecks 周期 1 小时 / 宽限 1 小时，连续约 2 小时没 ping 告警。
+- 部署收敛：`deploy.sh` 读取发布清单时默认最多尝试 4 次（退避 2/4/8 秒）；任一步骤失败都会累计连续失败次数，连续达到 `DEPLOY_FAILURE_THRESHOLD`（默认 3）时只 ping 一次 `${HEALTHCHECK_URL%/}/fail`，成功收敛后清零并 ping `HEALTHCHECK_URL`。healthchecks 周期 1 小时 / 宽限 1 小时，连续约 2 小时没 ping 告警。
 - 站点存活：站点仅校园网可达，UptimeRobot 等外部服务解析不到内网 DNS。`aicc-site.timer` 每 5 分钟运行 `scripts/check-site.sh`（`curl https://aicc.cuhk.edu.cn/healthz`，要求 HTTP 200 且 body 为 `ok`）；`/` 不可达或内容不对时 ping `${SITE_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
 - 证书：`aicc-cert.timer` 每天运行 `scripts/check-cert.sh`；证书剩余天数 < `CERT_MIN_DAYS`（默认 14）或读不到证书时 ping `${CERT_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
 - 磁盘：`aicc-disk.timer` 每天运行 `scripts/check-disk.sh`；`/` 使用率 ≥ `DISK_THRESHOLD`（默认 80）时 ping `${DISK_HEALTHCHECK_URL%/}/fail`，否则 ping 成功。
